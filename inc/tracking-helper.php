@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-function program_track_attr( $event, $label, $section = 'programme-listing', $component = 'componentLink' ) {
+function university_programs_build_track_payload( $event, $label, $section = 'programme-listing', $component = 'componentLink' ) {
 	$allowed_events = array( 'link', 'button' );
 	$event          = in_array( $event, $allowed_events, true ) ? $event : 'link';
 
@@ -27,7 +27,7 @@ function program_track_attr( $event, $label, $section = 'programme-listing', $co
 		$clean_component = 'button' === $event ? 'componentButton' : 'componentLink';
 	}
 
-	$tracking_data = array(
+	return array(
 		'type'         => 'click',
 		'event'        => $event,
 		$event         => array(
@@ -38,6 +38,10 @@ function program_track_attr( $event, $label, $section = 'programme-listing', $co
 			'uiComponent' => $clean_component,
 		),
 	);
+}
+
+function program_track_attr( $event, $label, $section = 'programme-listing', $component = 'componentLink' ) {
+	$tracking_data = university_programs_build_track_payload( $event, $label, $section, $component );
 
 	return sprintf(
 		'data-track="%s"',
