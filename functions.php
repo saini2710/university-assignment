@@ -12,3 +12,5 @@ define( 'UNIVERSITY_PROGRAMS_DIR', get_template_directory() );
 define( 'UNIVERSITY_PROGRAMS_URI', get_template_directory_uri() );
 
 require_once UNIVERSITY_PROGRAMS_DIR . '/inc/setup.php';
+require_once UNIVERSITY_PROGRAMS_DIR . '/inc/post-types.php';
+require_once UNIVERSITY_PROGRAMS_DIR . '/inc/meta-fields.php';
