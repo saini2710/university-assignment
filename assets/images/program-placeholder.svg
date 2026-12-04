@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="University Programme">
+  <rect width="800" height="500" fill="#063F56"/>
+  <rect x="0" y="380" width="800" height="120" fill="#0A1D2E"/>
+  <circle cx="400" cy="210" r="76" fill="#0D2D40" stroke="#F2C92E" stroke-width="4"/>
+  <path d="M352 204l48-22 48 22-48 22-48-22zm14 14v24c0 10 15 18 34 18s34-8 34-18v-24l-34 15-34-15z" fill="#F2C92E"/>
+</svg>
