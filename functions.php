@@ -1,0 +1,14 @@
+<?php
+/**
+ * Theme bootstrap and module loader.
+ *
+ * @package University_Programs
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'UNIVERSITY_PROGRAMS_VERSION', '1.0.0' );
+define( 'UNIVERSITY_PROGRAMS_DIR', get_template_directory() );
+define( 'UNIVERSITY_PROGRAMS_URI', get_template_directory_uri() );
+
+require_once UNIVERSITY_PROGRAMS_DIR . '/inc/setup.php';
