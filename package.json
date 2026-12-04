@@ -4,8 +4,8 @@
   "description": "Custom WordPress classic theme for University Programs module.",
   "private": true,
   "scripts": {
-    "build": "wp-scripts build src/admin/index.js --output-path=build",
-    "start": "wp-scripts start src/admin/index.js --output-path=build"
+    "build": "wp-scripts build admin=src/admin/index.js --output-path=build",
+    "start": "wp-scripts start admin=src/admin/index.js --output-path=build"
   },
   "devDependencies": {
     "@wordpress/scripts": "^30.0.0"
