@@ -25,7 +25,7 @@ function university_render_program_card( $post_id, $section = 'programme-listing
 
 function university_programs_get_card_data( $post_id ) {
 	$post_id       = absint( $post_id );
-	$title         = get_the_title( $post_id );
+	$title         = html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' );
 	$permalink     = get_permalink( $post_id );
 	$academic_year = get_post_meta( $post_id, 'program_academic_year', true );
 	$duration      = get_post_meta( $post_id, 'program_duration', true );

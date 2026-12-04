@@ -2,6 +2,25 @@ import { store, getContext } from '@wordpress/interactivity';
 
 const config = window.universityProgramsConfig || {};
 
+const syncBannerHeading = ( slug ) => {
+	const headingMap = {
+		all: 'Our Programmes',
+		undergraduate: 'Undergraduate Programmes',
+		postgraduate: 'Postgraduate Programmes',
+	};
+	const nextHeading = headingMap[ slug ] || 'Our Programmes';
+	const h1 = document.querySelector( '.up-page-banner__heading h1' );
+	if ( h1 ) {
+		h1.textContent = nextHeading;
+	}
+	if ( document.title.includes( '–' ) || document.title.includes( '-' ) ) {
+		const parts = document.title.split( /\s+[–-]\s+/ );
+		if ( parts.length > 1 ) {
+			document.title = `${ nextHeading } – ${ parts.slice( 1 ).join( ' – ' ) }`;
+		}
+	}
+};
+
 const { state } = store( 'programsFilter', {
 	state: {
 		get isLoading() {
@@ -67,6 +86,7 @@ const { state } = store( 'programsFilter', {
 			if ( window.history && typeof window.history.pushState === 'function' ) {
 				window.history.pushState( { term: nextTerm }, '', nextUrl );
 			}
+			syncBannerHeading( nextTerm );
 
 			try {
 				const listBase = config.listUrl || '/wp-json/programs/v1/list';
@@ -100,6 +120,7 @@ const { state } = store( 'programsFilter', {
 				ctx.activeTerm = slug;
 				ctx.hasInteracted = true;
 				ctx.isLoading = true;
+				syncBannerHeading( slug );
 
 				try {
 					const listBase = config.listUrl || '/wp-json/programs/v1/list';
