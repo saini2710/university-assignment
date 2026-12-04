@@ -20,3 +20,4 @@ require_once UNIVERSITY_PROGRAMS_DIR . '/inc/breadcrumbs.php';
 require_once UNIVERSITY_PROGRAMS_DIR . '/inc/template-tags.php';
 require_once UNIVERSITY_PROGRAMS_DIR . '/inc/programmes-endpoint.php';
 require_once UNIVERSITY_PROGRAMS_DIR . '/inc/tracking-endpoint.php';
+require_once UNIVERSITY_PROGRAMS_DIR . '/inc/seeder.php';
