@@ -38,6 +38,7 @@ function university_programs_setup() {
 		array(
 			'primary' => __( 'Primary Navigation', 'university-programs' ),
 			'footer'  => __( 'Footer Navigation', 'university-programs' ),
+			'legal'   => __( 'Legal Navigation', 'university-programs' ),
 		)
 	);
 }
@@ -129,12 +130,16 @@ function university_programs_enqueue_assets() {
 }
 add_action( 'wp_enqueue_scripts', 'university_programs_enqueue_assets' );
 
-function university_programs_nav_link_attributes( $atts, $menu_item ) {
+function university_programs_nav_link_attributes( $atts, $menu_item, $args ) {
 	if ( ! isset( $atts['data-track'] ) && ! empty( $menu_item->title ) ) {
-		$payload            = university_programs_build_track_payload( 'link', 'nav-' . $menu_item->title, 'site-header', 'componentLink' );
+		$location = isset( $args->theme_location ) ? $args->theme_location : 'primary';
+		$section  = 'primary' === $location ? 'site-header' : 'site-footer';
+		$prefix   = 'primary' === $location ? 'nav-' : $location . '-';
+		$payload  = university_programs_build_track_payload( 'link', $prefix . $menu_item->title, $section, 'componentLink' );
+
 		$atts['data-track'] = wp_json_encode( $payload );
 	}
 
 	return $atts;
 }
-add_filter( 'nav_menu_link_attributes', 'university_programs_nav_link_attributes', 10, 2 );
+add_filter( 'nav_menu_link_attributes', 'university_programs_nav_link_attributes', 10, 3 );

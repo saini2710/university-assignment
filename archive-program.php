@@ -13,8 +13,8 @@ $terms = get_terms(
 	array(
 		'taxonomy'   => 'program-type',
 		'hide_empty' => false,
-		'orderby'    => 'name',
-		'order'      => 'DESC',
+		'orderby'    => 'term_id',
+		'order'      => 'ASC',
 	)
 );
 

@@ -9,31 +9,63 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$programmes_url    = get_post_type_archive_link( 'program' );
-$ug_term           = get_term_by( 'slug', 'undergraduate', 'program-type' );
-$pg_term           = get_term_by( 'slug', 'postgraduate', 'program-type' );
-$undergraduate_url = $ug_term ? get_term_link( $ug_term, 'program-type' ) : home_url( '/programmes/undergraduate/' );
-$postgraduate_url  = $pg_term ? get_term_link( $pg_term, 'program-type' ) : home_url( '/programmes/postgraduate/' );
+$programmes_url = get_post_type_archive_link( 'program' );
+if ( ! $programmes_url ) {
+	$programmes_url = home_url( '/programmes/' );
+}
+
+$hero_title    = get_theme_mod( 'up_hero_title', __( 'Join the University of Aberdeen in India', 'university-programs' ) );
+$hero_subtitle = get_theme_mod( 'up_hero_subtitle', __( 'Global challenges are waiting for new ways of thinking. Discover your true north and start creating a more inclusive and sustainable world', 'university-programs' ) );
+
+$careers_title  = get_theme_mod( 'up_careers_title', __( 'Careers and Employability', 'university-programs' ) );
+$careers_text_1 = get_theme_mod( 'up_careers_text_1', __( 'Our dedicated careers and employability service connects students in Mumbai with leading technology, engineering, and global enterprise employers through internships, industry mentorship, and live applied projects.', 'university-programs' ) );
+$careers_text_2 = get_theme_mod( 'up_careers_text_2', __( 'From career coaching and CV workshops to alumni networking across India and the UK, graduates leave prepared with practical skills and recognised international qualifications.', 'university-programs' ) );
+
+$program_types = get_terms(
+	array(
+		'taxonomy'   => 'program-type',
+		'hide_empty' => false,
+		'orderby'    => 'term_id',
+		'order'      => 'ASC',
+	)
+);
+
+if ( is_wp_error( $program_types ) ) {
+	$program_types = array();
+}
 
 $slides = array(
 	array(
-		'title'    => __( 'Join the University of Aberdeen in India', 'university-programs' ),
-		'subtitle' => __( 'Global challenges are waiting for new ways of thinking. Discover your true north and start creating a more inclusive and sustainable world', 'university-programs' ),
+		'title'    => $hero_title,
+		'subtitle' => $hero_subtitle,
 		'image'    => UNIVERSITY_PROGRAMS_URI . '/assets/images/hero-skyline.jpg',
-		'url'      => $programmes_url ? $programmes_url : home_url( '/programmes/' ),
+		'url'      => $programmes_url,
 	),
-	array(
-		'title'    => __( 'Undergraduate Programmes in Mumbai', 'university-programs' ),
-		'subtitle' => __( 'Explore industry-focused computing and engineering degrees combining Scottish academic heritage with Indian innovation', 'university-programs' ),
-		'image'    => UNIVERSITY_PROGRAMS_URI . '/assets/images/lab-monitors.jpg',
-		'url'      => is_string( $undergraduate_url ) ? $undergraduate_url : home_url( '/programmes/undergraduate/' ),
-	),
-	array(
-		'title'    => __( 'Postgraduate Study & Research', 'university-programs' ),
-		'subtitle' => __( 'Advance your career with specialized postgraduate degrees taught by world-leading researchers and industry practitioners', 'university-programs' ),
-		'image'    => UNIVERSITY_PROGRAMS_URI . '/assets/images/pg-seminar.jpg',
-		'url'      => is_string( $postgraduate_url ) ? $postgraduate_url : home_url( '/programmes/postgraduate/' ),
-	),
+);
+
+$slide_images = array(
+	'undergraduate' => UNIVERSITY_PROGRAMS_URI . '/assets/images/lab-monitors.jpg',
+	'postgraduate'  => UNIVERSITY_PROGRAMS_URI . '/assets/images/pg-seminar.jpg',
+);
+
+foreach ( $program_types as $term ) {
+	$term_url = get_term_link( $term, 'program-type' );
+	if ( is_wp_error( $term_url ) ) {
+		continue;
+	}
+
+	$slides[] = array(
+		/* translators: %s: Program type name. */
+		'title'    => sprintf( __( '%s Programmes in Mumbai', 'university-programs' ), $term->name ),
+		'subtitle' => $term->description ? $term->description : __( 'Explore industry-focused degrees combining Scottish academic heritage with practical innovation.', 'university-programs' ),
+		'image'    => isset( $slide_images[ $term->slug ] ) ? $slide_images[ $term->slug ] : UNIVERSITY_PROGRAMS_URI . '/assets/images/hero-skyline.jpg',
+		'url'      => $term_url,
+	);
+}
+
+$category_images = array(
+	'undergraduate' => UNIVERSITY_PROGRAMS_URI . '/assets/images/ug-ai-lab.jpg',
+	'postgraduate'  => UNIVERSITY_PROGRAMS_URI . '/assets/images/pg-seminar.jpg',
 );
 ?>
 
@@ -103,7 +135,7 @@ $slides = array(
 <section id="careers" class="up-careers">
 	<div class="site-container">
 		<div class="up-section-heading up-section-heading--dark">
-			<h2><?php esc_html_e( 'Careers and Employability', 'university-programs' ); ?></h2>
+			<h2><?php echo esc_html( $careers_title ); ?></h2>
 			<span class="up-section-heading__rule" aria-hidden="true"></span>
 		</div>
 
@@ -116,15 +148,11 @@ $slides = array(
 				/>
 			</div>
 			<div class="up-careers__content">
-				<p>
-					<?php esc_html_e( 'Our dedicated careers and employability service connects students in Mumbai with leading technology, engineering, and global enterprise employers through internships, industry mentorship, and live applied projects.', 'university-programs' ); ?>
-				</p>
-				<p>
-					<?php esc_html_e( 'From career coaching and CV workshops to alumni networking across India and the UK, graduates leave prepared with practical skills and recognised international qualifications.', 'university-programs' ); ?>
-				</p>
+				<p><?php echo esc_html( $careers_text_1 ); ?></p>
+				<p><?php echo esc_html( $careers_text_2 ); ?></p>
 				<a
 					class="up-btn up-btn--gold"
-					href="<?php echo esc_url( $programmes_url ? $programmes_url : home_url( '/programmes/' ) ); ?>"
+					href="<?php echo esc_url( $programmes_url ); ?>"
 					<?php echo program_track_attr( 'link', 'careers-see-more', 'careers-employability', 'componentLink' ); ?>
 				>
 					<?php esc_html_e( 'See More', 'university-programs' ); ?>
@@ -142,59 +170,47 @@ $slides = array(
 		</div>
 
 		<div class="up-home-programmes__grid">
-			<article class="up-category-card">
-				<div class="up-category-card__media">
-					<img
-						src="<?php echo esc_url( UNIVERSITY_PROGRAMS_URI . '/assets/images/ug-ai-lab.jpg' ); ?>"
-						alt="<?php esc_attr_e( 'Undergraduate AI and computing technology', 'university-programs' ); ?>"
-						loading="lazy"
-					/>
-				</div>
-				<div class="up-category-card__body">
-					<h3 class="up-category-card__title"><?php esc_html_e( 'Undergraduate Programmes', 'university-programs' ); ?></h3>
-					<span class="up-category-card__rule" aria-hidden="true"></span>
-					<p class="up-category-card__desc">
-						<?php esc_html_e( 'Build strong foundations in computing, engineering, and applied sciences with practical studio and laboratory learning.', 'university-programs' ); ?>
-					</p>
-					<div class="up-category-card__footer">
-						<a
-							class="up-category-card__more"
-							href="<?php echo esc_url( is_string( $undergraduate_url ) ? $undergraduate_url : home_url( '/programmes/undergraduate/' ) ); ?>"
-							<?php echo program_track_attr( 'link', 'home-undergraduate-see-more', 'our-programmes', 'componentLink' ); ?>
-						>
-							<span><?php esc_html_e( 'See More', 'university-programs' ); ?></span>
-							<span aria-hidden="true">&rarr;</span>
-						</a>
-					</div>
-				</div>
-			</article>
+			<?php foreach ( $program_types as $term ) : ?>
+				<?php
+				$term_url  = get_term_link( $term, 'program-type' );
+				$term_img  = isset( $category_images[ $term->slug ] ) ? $category_images[ $term->slug ] : UNIVERSITY_PROGRAMS_URI . '/assets/images/lab-monitors.jpg';
+				$term_desc = $term->description
+					? $term->description
+					: __( 'Explore accredited degree pathways combining academic rigour with applied industry projects.', 'university-programs' );
 
-			<article class="up-category-card">
-				<div class="up-category-card__media">
-					<img
-						src="<?php echo esc_url( UNIVERSITY_PROGRAMS_URI . '/assets/images/pg-seminar.jpg' ); ?>"
-						alt="<?php esc_attr_e( 'Postgraduate seminar and executive study', 'university-programs' ); ?>"
-						loading="lazy"
-					/>
-				</div>
-				<div class="up-category-card__body">
-					<h3 class="up-category-card__title"><?php esc_html_e( 'Postgraduate Programmes', 'university-programs' ); ?></h3>
-					<span class="up-category-card__rule" aria-hidden="true"></span>
-					<p class="up-category-card__desc">
-						<?php esc_html_e( 'Deepen your specialist expertise through advanced postgraduate coursework, research supervision, and global industry projects.', 'university-programs' ); ?>
-					</p>
-					<div class="up-category-card__footer">
-						<a
-							class="up-category-card__more"
-							href="<?php echo esc_url( is_string( $postgraduate_url ) ? $postgraduate_url : home_url( '/programmes/postgraduate/' ) ); ?>"
-							<?php echo program_track_attr( 'link', 'home-postgraduate-see-more', 'our-programmes', 'componentLink' ); ?>
-						>
-							<span><?php esc_html_e( 'See More', 'university-programs' ); ?></span>
-							<span aria-hidden="true">&rarr;</span>
-						</a>
+				if ( is_wp_error( $term_url ) ) {
+					continue;
+				}
+				?>
+				<article class="up-category-card">
+					<div class="up-category-card__media">
+						<img
+							src="<?php echo esc_url( $term_img ); ?>"
+							alt="<?php echo esc_attr( sprintf( __( '%s Programmes', 'university-programs' ), $term->name ) ); ?>"
+							loading="lazy"
+						/>
 					</div>
-				</div>
-			</article>
+					<div class="up-category-card__body">
+						<h3 class="up-category-card__title">
+							<?php echo esc_html( sprintf( __( '%s Programmes', 'university-programs' ), $term->name ) ); ?>
+						</h3>
+						<span class="up-category-card__rule" aria-hidden="true"></span>
+						<p class="up-category-card__desc">
+							<?php echo esc_html( $term_desc ); ?>
+						</p>
+						<div class="up-category-card__footer">
+							<a
+								class="up-category-card__more"
+								href="<?php echo esc_url( $term_url ); ?>"
+								<?php echo program_track_attr( 'link', 'home-' . $term->slug . '-see-more', 'our-programmes', 'componentLink' ); ?>
+							>
+								<span><?php esc_html_e( 'See More', 'university-programs' ); ?></span>
+								<span aria-hidden="true">&rarr;</span>
+							</a>
+						</div>
+					</div>
+				</article>
+			<?php endforeach; ?>
 		</div>
 	</div>
 </section>

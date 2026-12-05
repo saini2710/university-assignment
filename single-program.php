@@ -16,8 +16,10 @@ while ( have_posts() ) :
 	$duration      = get_post_meta( $post_id, 'program_duration', true );
 	$sections      = get_post_meta( $post_id, 'program_content_sections', true );
 	$terms         = get_the_terms( $post_id, 'program-type' );
-	$archive_url   = get_post_type_archive_link( 'program' );
-	$apply_url     = apply_filters( 'university_program_apply_url', '#apply-section', $post_id );
+	$archive_url    = get_post_type_archive_link( 'program' );
+	$admission_page = get_page_by_path( 'admission' );
+	$default_apply  = $admission_page ? get_permalink( $admission_page ) : home_url( '/admission/' );
+	$apply_url      = apply_filters( 'university_program_apply_url', $default_apply, $post_id );
 	?>
 
 	<section class="up-page-banner up-page-banner--detail">
