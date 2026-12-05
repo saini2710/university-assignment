@@ -65,11 +65,13 @@ university-programs/
 ├── single-program.php              # /programmes/{program-slug}
 ├── inc/
 │   ├── setup.php                   # Theme supports, menus, conditional asset & module loading
+│   ├── customizer.php              # Theme Customizer settings for hero, careers, header & footer
 │   ├── post-types.php              # 'program' CPT, 'program-type' taxonomy, default terms
 │   ├── meta-fields.php             # register_post_meta (show_in_rest), React metabox & save handler
 │   ├── rewrite-rules.php           # Conflict-free /programmes routing, titles, activation flush
 │   ├── breadcrumbs.php             # Dynamic context-aware breadcrumb generator
 │   ├── template-tags.php           # university_render_program_card() helper & card data formatter
+│   ├── lead-admin.php              # Enquiries DB table & WP Admin Programs -> Enquiries table
 │   ├── tracking-helper.php         # Single program_track_attr() helper
 │   ├── tracking-endpoint.php       # POST /wp-json/programs/v1/track & LOCK_EX JSONL logger
 │   ├── programmes-endpoint.php     # GET /wp-json/programs/v1/list & POST /wp-json/programs/v1/lead
@@ -107,9 +109,9 @@ Click tracking runs for anonymous public visitors using `navigator.sendBeacon()`
 - **Strict schema & allowlist validation**: Enforces `type === "click"`, allowlisted `event` (`link` | `button`), slug-sanitized `label`, sanitized `content_data.sectionName` and `content_data.uiComponent`, strips all unknown keys, and derives a clean relative `page_url`.
 
 ### 3. Lead Form & Apply Now Behaviour
-- Clicking **Enquire now** (or header **Apply Now**) opens the **Register your interest** modal (`template-parts/modal-lead-form.php`), pre-selecting the current programme/level when launched from a detail page.
-- Submitting validates all 9 required fields client- and server-side (`POST /wp-json/programs/v1/lead` with `X-WP-Nonce`) and switches to the **Thank you!** green confirmation banner without logging personal data to `data-track.log`.
-- **Apply now** on the programme detail page links to `#apply-section` by default and is filterable via `apply_filters( 'university_program_apply_url', '#apply-section', $post_id )`.
+- Clicking **Enquire now** (or header **Apply Now**) opens the **Register your interest** modal (`template-parts/modal-lead-form.php`), with `Level of interest` and `Programme of interest` dynamically populated from WordPress taxonomy/CPT data and linked client-side filtering.
+- Submitting validates all 9 required fields client- and server-side (`POST /wp-json/programs/v1/lead` with `X-WP-Nonce`), stores the enquiry in `wp_program_enquiries` (viewable under **Programs → Enquiries** in WP Admin), sends a `wp_mail()` admin notification, and switches to the **Thank you!** confirmation banner without logging personal data to `data-track.log`.
+- **Apply now** on the programme detail page links dynamically to the **Admission** page (filterable via `apply_filters( 'university_program_apply_url', $default_apply, $post_id )`).
 
 ---
 

@@ -56,7 +56,6 @@ function university_programs_track_permission_check( WP_REST_Request $request ) 
 		}
 	}
 
-	// Rate limit per anonymized IP hash without storing raw IPs in logs.
 	$remote_addr = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 	$rate_key    = 'up_track_rl_' . substr( hash_hmac( 'sha256', $remote_addr, wp_salt( 'nonce' ) ), 0, 16 );
 	$hits        = (int) get_transient( $rate_key );

@@ -31,7 +31,7 @@
 				} ).catch( () => {} );
 			}
 		} catch ( err ) {
-			// Never block navigation or break frontend UX on tracking failures.
+			// Intentionally ignored so tracking never interrupts navigation.
 		}
 	};
 
@@ -58,7 +58,7 @@
 					sendEvent( parsed );
 				}
 			} catch ( err ) {
-				// Ignore malformed JSON attributes safely.
+				// Ignore invalid JSON attributes.
 			}
 		},
 		{ capture: true }

@@ -255,7 +255,190 @@ class University_Programs_Seeder_Command {
 			update_post_meta( $post_id, 'program_content_sections', $formatted_sections );
 		}
 
-		WP_CLI::success( sprintf( 'Seeded %d new programs (%d total definitions).', $created, count( $programs ) ) );
+		$this->seed_terms();
+		$page_ids = $this->seed_pages();
+		$this->seed_menus( $page_ids );
+
+		WP_CLI::success( sprintf( 'Seeded %d new programs (%d total definitions), pages, and navigation menus.', $created, count( $programs ) ) );
+	}
+
+	private function seed_terms() {
+		$descriptions = array(
+			'undergraduate' => 'Build strong foundations in computing, engineering, and business with practical studio and laboratory learning in Mumbai.',
+			'postgraduate'  => 'Advance your specialist expertise through postgraduate coursework, applied research supervision, and global industry projects.',
+		);
+
+		foreach ( $descriptions as $slug => $desc ) {
+			$term = get_term_by( 'slug', $slug, 'program-type' );
+			if ( $term && ! is_wp_error( $term ) ) {
+				wp_update_term( $term->term_id, 'program-type', array( 'description' => $desc ) );
+			}
+		}
+	}
+
+	private function seed_pages() {
+		$pages = array(
+			'admission'        => array(
+				'title'   => 'Admission',
+				'content' => '<p>Applications are open for the 2025-26 and 2026-27 academic intakes at our Mumbai campus. Applicants may submit academic transcripts, personal statements, and supporting documents online, or register interest for an advisory call with our admissions team.</p><h2>Key Application Steps</h2><ul><li>Select your Undergraduate or Postgraduate programme.</li><li>Review academic entry criteria and English proficiency guidelines.</li><li>Submit your application or register your interest for guidance.</li></ul>',
+			),
+			'about-us'         => array(
+				'title'   => 'About Us',
+				'content' => '<p>Combining over five centuries of Scottish academic tradition with India\'s vibrant technology and engineering ecosystem, our Mumbai campus delivers globally recognised degree programmes designed for real-world impact.</p>',
+			),
+			'alumni'           => array(
+				'title'   => 'Alumni',
+				'content' => '<p>Our global alumni network spans technology leaders, researchers, entrepreneurs, and public-sector innovators across India, the UK, and more than 120 countries worldwide.</p>',
+			),
+			'contact-us'       => array(
+				'title'   => 'Contact Us',
+				'content' => '<p>Reach our Mumbai campus admissions and student support office at <strong>+91-1212121212</strong> or use the Register Your Interest form on any programme page for a prompt callback.</p>',
+			),
+			'student-policies' => array(
+				'title'   => 'Student Policies',
+				'content' => '<p>Our academic regulations, assessment standards, student charter, and academic integrity guidelines ensure transparent and equitable support for every student.</p>',
+			),
+			'privacy'          => array(
+				'title'   => 'Privacy',
+				'content' => '<p>We respect your privacy and handle personal enquiry details strictly for admissions communication in accordance with applicable data protection standards.</p>',
+			),
+			'accessibility'    => array(
+				'title'   => 'Accessibility',
+				'content' => '<p>This website is built with semantic HTML, keyboard navigation support, and accessible contrast ratios to comply with WCAG 2.1 AA guidelines.</p>',
+			),
+			'cookies'          => array(
+				'title'   => 'Cookies',
+				'content' => '<p>Essential functional cookies and anonymous interaction telemetry help us maintain site security and improve programme discovery without storing personal tracking profiles.</p>',
+			),
+		);
+
+		$ids = array();
+		foreach ( $pages as $slug => $data ) {
+			$existing = get_page_by_path( $slug );
+			if ( $existing ) {
+				$ids[ $slug ] = (int) $existing->ID;
+			} else {
+				$page_id = wp_insert_post(
+					array(
+						'post_type'    => 'page',
+						'post_status'  => 'publish',
+						'post_title'   => $data['title'],
+						'post_name'    => $slug,
+						'post_content' => $data['content'],
+					),
+					true
+				);
+				if ( ! is_wp_error( $page_id ) ) {
+					$ids[ $slug ] = (int) $page_id;
+				}
+			}
+		}
+
+		if ( ! empty( $ids['privacy'] ) ) {
+			update_option( 'wp_page_for_privacy_policy', $ids['privacy'] );
+		}
+
+		return $ids;
+	}
+
+	private function seed_menus( $page_ids ) {
+		$locations   = get_theme_mod( 'nav_menu_locations', array() );
+		$archive_url = get_post_type_archive_link( 'program' );
+
+		$menu_defs = array(
+			'primary' => array(
+				'name'  => 'Primary Navigation',
+				'items' => array(
+					array(
+						'title' => 'Study',
+						'url'   => $archive_url ? $archive_url : home_url( '/programmes/' ),
+					),
+					array(
+						'title'   => 'Admission',
+						'page_id' => $page_ids['admission'] ?? 0,
+					),
+					array(
+						'title'   => 'About Us',
+						'page_id' => $page_ids['about-us'] ?? 0,
+					),
+					array(
+						'title'   => 'Alumni',
+						'page_id' => $page_ids['alumni'] ?? 0,
+					),
+					array(
+						'title'   => 'Contact Us',
+						'page_id' => $page_ids['contact-us'] ?? 0,
+					),
+				),
+			),
+			'footer'  => array(
+				'name'  => 'Footer Navigation',
+				'items' => array(
+					array(
+						'title'   => 'Contact Us',
+						'page_id' => $page_ids['contact-us'] ?? 0,
+					),
+					array(
+						'title'   => 'Student Policies',
+						'page_id' => $page_ids['student-policies'] ?? 0,
+					),
+				),
+			),
+			'legal'   => array(
+				'name'  => 'Legal Navigation',
+				'items' => array(
+					array(
+						'title'   => 'Privacy',
+						'page_id' => $page_ids['privacy'] ?? 0,
+					),
+					array(
+						'title'   => 'Accessibility',
+						'page_id' => $page_ids['accessibility'] ?? 0,
+					),
+					array(
+						'title'   => 'Cookies',
+						'page_id' => $page_ids['cookies'] ?? 0,
+					),
+				),
+			),
+		);
+
+		foreach ( $menu_defs as $location => $def ) {
+			$menu_obj = wp_get_nav_menu_object( $def['name'] );
+			if ( $menu_obj ) {
+				$menu_id = (int) $menu_obj->term_id;
+			} else {
+				$menu_id = wp_create_nav_menu( $def['name'] );
+				if ( is_wp_error( $menu_id ) ) {
+					continue;
+				}
+			}
+
+			$existing_items = wp_get_nav_menu_items( $menu_id );
+			if ( empty( $existing_items ) ) {
+				foreach ( $def['items'] as $item ) {
+					$args = array(
+						'menu-item-title'  => $item['title'],
+						'menu-item-status' => 'publish',
+					);
+
+					if ( ! empty( $item['page_id'] ) ) {
+						$args['menu-item-type']      = 'post_type';
+						$args['menu-item-object']    = 'page';
+						$args['menu-item-object-id'] = $item['page_id'];
+					} else {
+						$args['menu-item-type'] = 'custom';
+						$args['menu-item-url']  = $item['url'];
+					}
+
+					wp_update_nav_menu_item( $menu_id, 0, $args );
+				}
+			}
+
+			$locations[ $location ] = $menu_id;
+		}
+
+		set_theme_mod( 'nav_menu_locations', $locations );
 	}
 
 	private function import_theme_image( $source_path, $slug ) {
