@@ -1,7 +1,6 @@
 import './styles/main.scss';
 
 document.addEventListener( 'DOMContentLoaded', () => {
-	// Mobile navigation toggle.
 	const navToggle = document.querySelector( '.site-header__toggle' );
 	const navPanel = document.getElementById( 'site-nav-panel' );
 
@@ -13,7 +12,6 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		} );
 	}
 
-	// Hero slideshow.
 	const hero = document.querySelector( '.up-hero' );
 	if ( hero ) {
 		const slides = Array.from( hero.querySelectorAll( '.up-hero__slide' ) );
@@ -50,7 +48,6 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		} );
 	}
 
-	// Lead Form Modal & Thank You screen.
 	const modal = document.getElementById( 'up-lead-modal' );
 	const form = document.getElementById( 'up-lead-form' );
 	const thankYou = document.getElementById( 'up-lead-thankyou' );
@@ -60,6 +57,32 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	if ( modal && form && thankYou ) {
 		const levelSelect = form.querySelector( '#lead-level' );
 		const programmeSelect = form.querySelector( '#lead-programme' );
+		const programmeOptions = programmeSelect
+			? Array.from( programmeSelect.querySelectorAll( 'option[value]' ) ).filter( ( opt ) => opt.value !== '' )
+			: [];
+
+		const filterProgrammesByLevel = ( selectedLevel ) => {
+			if ( ! programmeSelect ) {
+				return;
+			}
+			programmeOptions.forEach( ( opt ) => {
+				const levels = ( opt.getAttribute( 'data-levels' ) || '' ).split( ',' ).filter( Boolean );
+				const visible = ! selectedLevel || levels.length === 0 || levels.includes( selectedLevel );
+				opt.hidden = ! visible;
+				opt.disabled = ! visible;
+			} );
+
+			const currentOpt = programmeSelect.selectedOptions[ 0 ];
+			if ( currentOpt && currentOpt.disabled ) {
+				programmeSelect.value = '';
+			}
+		};
+
+		if ( levelSelect ) {
+			levelSelect.addEventListener( 'change', () => {
+				filterProgrammesByLevel( levelSelect.value );
+			} );
+		}
 
 		const openModal = ( trigger ) => {
 			lastFocused = document.activeElement;
@@ -71,14 +94,17 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			}
 
 			if ( trigger ) {
-				const progId = trigger.getAttribute( 'data-program-id' );
-				const progLevel = trigger.getAttribute( 'data-program-level' );
-				if ( progLevel && levelSelect ) {
+				const progId = trigger.getAttribute( 'data-program-id' ) || '';
+				const progLevel = trigger.getAttribute( 'data-program-level' ) || '';
+				if ( levelSelect ) {
 					levelSelect.value = progLevel;
+					filterProgrammesByLevel( progLevel );
 				}
 				if ( progId && programmeSelect ) {
 					programmeSelect.value = progId;
 				}
+			} else {
+				filterProgrammesByLevel( levelSelect ? levelSelect.value : '' );
 			}
 
 			modal.hidden = false;
@@ -135,6 +161,10 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			if ( submitBtn ) {
 				submitBtn.disabled = true;
 			}
+			if ( errorBox ) {
+				errorBox.hidden = true;
+				errorBox.textContent = '';
+			}
 
 			const config = window.universityProgramsConfig || {};
 			const payload = {
@@ -154,6 +184,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 				if ( form.phone ) {
 					form.phone.value = '+91 ';
 				}
+				filterProgrammesByLevel( '' );
 				form.hidden = true;
 				thankYou.hidden = false;
 				if ( submitBtn ) {
@@ -161,12 +192,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 				}
 			};
 
-			if ( ! config.leadUrl ) {
-				showSuccess();
-				return;
-			}
-
-			fetch( config.leadUrl, {
+			fetch( config.leadUrl || '/wp-json/programs/v1/lead', {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -174,15 +200,16 @@ document.addEventListener( 'DOMContentLoaded', () => {
 				},
 				body: JSON.stringify( payload ),
 			} )
-				.then( ( res ) => {
+				.then( async ( res ) => {
+					const data = await res.json().catch( () => ( {} ) );
 					if ( ! res.ok ) {
-						throw new Error( 'Submission failed' );
+						throw new Error( data.message || 'Submission failed' );
 					}
 					showSuccess();
 				} )
-				.catch( () => {
+				.catch( ( err ) => {
 					if ( errorBox ) {
-						errorBox.textContent = 'Unable to submit your enquiry right now. Please check your details and try again.';
+						errorBox.textContent = err.message || 'Unable to submit your enquiry right now. Please check your details and try again.';
 						errorBox.hidden = false;
 					}
 					if ( submitBtn ) {

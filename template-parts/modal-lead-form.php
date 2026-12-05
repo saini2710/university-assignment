@@ -7,15 +7,34 @@
 
 defined( 'ABSPATH' ) || exit;
 
+$program_types = get_terms(
+	array(
+		'taxonomy'   => 'program-type',
+		'hide_empty' => false,
+		'orderby'    => 'term_id',
+		'order'      => 'ASC',
+	)
+);
+
+if ( is_wp_error( $program_types ) ) {
+	$program_types = array();
+}
+
 $programs_list = get_posts(
 	array(
 		'post_type'      => 'program',
 		'post_status'    => 'publish',
-		'posts_per_page' => 50,
+		'posts_per_page' => 100,
 		'orderby'        => 'title',
 		'order'          => 'ASC',
 	)
 );
+
+$privacy_url = get_privacy_policy_url();
+if ( ! $privacy_url ) {
+	$privacy_page = get_page_by_path( 'privacy' );
+	$privacy_url  = $privacy_page ? get_permalink( $privacy_page ) : home_url( '/privacy/' );
+}
 ?>
 <div
 	id="up-lead-modal"
@@ -63,8 +82,11 @@ $programs_list = get_posts(
 						</label>
 						<select id="lead-level" name="level" required>
 							<option value=""><?php esc_html_e( 'Select an option', 'university-programs' ); ?></option>
-							<option value="undergraduate"><?php esc_html_e( 'Undergraduate', 'university-programs' ); ?></option>
-							<option value="postgraduate"><?php esc_html_e( 'Postgraduate', 'university-programs' ); ?></option>
+							<?php foreach ( $program_types as $term ) : ?>
+								<option value="<?php echo esc_attr( $term->slug ); ?>">
+									<?php echo esc_html( $term->name ); ?>
+								</option>
+							<?php endforeach; ?>
 						</select>
 					</div>
 
@@ -75,7 +97,16 @@ $programs_list = get_posts(
 						<select id="lead-programme" name="programme" required>
 							<option value=""><?php esc_html_e( 'Select an option', 'university-programs' ); ?></option>
 							<?php foreach ( $programs_list as $prog ) : ?>
-								<option value="<?php echo esc_attr( (string) $prog->ID ); ?>">
+								<?php
+								$prog_terms = get_the_terms( $prog->ID, 'program-type' );
+								$term_slugs = ! empty( $prog_terms ) && ! is_wp_error( $prog_terms )
+									? implode( ',', wp_list_pluck( $prog_terms, 'slug' ) )
+									: '';
+								?>
+								<option
+									value="<?php echo esc_attr( (string) $prog->ID ); ?>"
+									data-levels="<?php echo esc_attr( $term_slugs ); ?>"
+								>
 									<?php echo esc_html( $prog->post_title ); ?>
 								</option>
 							<?php endforeach; ?>
@@ -143,7 +174,7 @@ $programs_list = get_posts(
 				<p class="up-lead-form__consent">
 					<?php esc_html_e( 'By clicking the button below, you agree to receive communications via Email/Call/WhatsApp/SMS about this academic program and other academic programs from University of Aberdeen or its trusted third-party partners and service providers.', 'university-programs' ); ?>
 					<a
-						href="<?php echo esc_url( home_url( '/privacy/' ) ); ?>"
+						href="<?php echo esc_url( $privacy_url ); ?>"
 						<?php echo program_track_attr( 'link', 'lead-form-privacy-policy', 'lead-form-modal', 'componentLink' ); ?>
 					>
 						<?php esc_html_e( 'Privacy Policy', 'university-programs' ); ?>

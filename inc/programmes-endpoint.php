@@ -46,8 +46,8 @@ function university_programs_rest_list_programmes( WP_REST_Request $request ) {
 	$term_args = array(
 		'taxonomy'   => 'program-type',
 		'hide_empty' => false,
-		'orderby'    => 'name',
-		'order'      => 'DESC',
+		'orderby'    => 'term_id',
+		'order'      => 'ASC',
 	);
 
 	if ( 'all' !== $term_slug ) {
@@ -83,8 +83,8 @@ function university_programs_rest_list_programmes( WP_REST_Request $request ) {
 		$cards = array();
 		if ( $query->have_posts() ) {
 			foreach ( $query->posts as $program_post ) {
-				$card               = university_programs_get_card_data( $program_post->ID );
-				$card['trackJson']  = wp_json_encode(
+				$card              = university_programs_get_card_data( $program_post->ID );
+				$card['trackJson'] = wp_json_encode(
 					university_programs_build_track_payload(
 						'link',
 						$card['slug'],
@@ -92,7 +92,7 @@ function university_programs_rest_list_programmes( WP_REST_Request $request ) {
 						'componentCard'
 					)
 				);
-				$cards[]            = $card;
+				$cards[]           = $card;
 			}
 		}
 		wp_reset_postdata();
@@ -143,10 +143,52 @@ function university_programs_rest_submit_lead( WP_REST_Request $request ) {
 		return new WP_Error( 'invalid_email', __( 'Please enter a valid email address.', 'university-programs' ), array( 'status' => 422 ) );
 	}
 
+	$program_id = absint( $params['programme'] );
+	if ( $program_id > 0 && 'program' !== get_post_type( $program_id ) ) {
+		return new WP_Error( 'invalid_programme', __( 'Selected programme was not found.', 'university-programs' ), array( 'status' => 422 ) );
+	}
+
+	$clean_data = array(
+		'enquiring_as' => sanitize_text_field( $params['enquiring_as'] ),
+		'level'        => sanitize_title( $params['level'] ),
+		'programme'    => $program_id,
+		'first_name'   => sanitize_text_field( $params['first_name'] ),
+		'last_name'    => sanitize_text_field( $params['last_name'] ),
+		'country'      => sanitize_text_field( $params['country'] ),
+		'city'         => sanitize_text_field( $params['city'] ),
+		'phone'        => sanitize_text_field( $params['phone'] ),
+		'email'        => $email,
+	);
+
+	$enquiry_id = university_programs_insert_enquiry( $clean_data );
+	if ( ! $enquiry_id ) {
+		return new WP_Error( 'save_failed', __( 'Unable to store your enquiry right now.', 'university-programs' ), array( 'status' => 500 ) );
+	}
+
+	$admin_email = get_option( 'admin_email' );
+	if ( is_email( $admin_email ) ) {
+		$program_name = $program_id ? get_the_title( $program_id ) : __( 'General Enquiry', 'university-programs' );
+		$subject      = sprintf( '[%s] New Programme Enquiry: %s', get_bloginfo( 'name' ), $program_name );
+		$message      = sprintf(
+			"Name: %s %s\nEmail: %s\nPhone: %s\nRole: %s\nLevel: %s\nProgramme: %s\nLocation: %s, %s\n",
+			$clean_data['first_name'],
+			$clean_data['last_name'],
+			$clean_data['email'],
+			$clean_data['phone'],
+			$clean_data['enquiring_as'],
+			$clean_data['level'],
+			$program_name,
+			$clean_data['city'],
+			$clean_data['country']
+		);
+		@wp_mail( $admin_email, $subject, $message );
+	}
+
 	return rest_ensure_response(
 		array(
-			'ok'      => true,
-			'message' => __( 'Thank you for registering your interest.', 'university-programs' ),
+			'ok'         => true,
+			'enquiry_id' => $enquiry_id,
+			'message'    => __( 'Thank you for registering your interest.', 'university-programs' ),
 		)
 	);
 }

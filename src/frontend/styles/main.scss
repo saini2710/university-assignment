@@ -640,7 +640,7 @@ a {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	padding: 10px 24px;
+	padding: 10px 22px;
 	border-radius: 999px;
 	border: 1.5px solid var(--up-teal-card);
 	background: var(--up-white);
@@ -650,11 +650,18 @@ a {
 	text-decoration: none;
 	transition: background-color 0.16s ease, color 0.16s ease;
 
+	@media (max-width: 480px) {
+		padding: 8px 14px;
+		font-size: 13px;
+	}
+
 	&:hover {
 		background: #eef5f8;
 	}
 
-	&.is-active {
+	&.is-active,
+	&.is-active:hover,
+	&.is-active:focus-visible {
 		background: var(--up-teal-card);
 		color: var(--up-gold);
 	}
@@ -993,6 +1000,26 @@ a {
 	aspect-ratio: 16 / 10;
 	object-fit: cover;
 	border-radius: 8px;
+}
+
+.up-standard-page {
+	padding: 48px 0 80px;
+}
+
+.up-standard-page__inner {
+	max-width: 820px;
+}
+
+.up-standard-page__content {
+	font-size: 15px;
+	line-height: 1.75;
+	color: var(--up-ink);
+
+	h2,
+	h3 {
+		color: var(--up-navy-dark);
+		margin-top: 28px;
+	}
 }
 
 /* Footer */

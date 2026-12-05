@@ -2,13 +2,8 @@ import { store, getContext } from '@wordpress/interactivity';
 
 const config = window.universityProgramsConfig || {};
 
-const syncBannerHeading = ( slug ) => {
-	const headingMap = {
-		all: 'Our Programmes',
-		undergraduate: 'Undergraduate Programmes',
-		postgraduate: 'Postgraduate Programmes',
-	};
-	const nextHeading = headingMap[ slug ] || 'Our Programmes';
+const syncBannerHeading = ( slug, label ) => {
+	const nextHeading = slug === 'all' ? 'Our Programmes' : `${ label } Programmes`;
 	const h1 = document.querySelector( '.up-page-banner__heading h1' );
 	if ( h1 ) {
 		h1.textContent = nextHeading;
@@ -21,7 +16,7 @@ const syncBannerHeading = ( slug ) => {
 	}
 };
 
-const { state } = store( 'programsFilter', {
+store( 'programsFilter', {
 	state: {
 		get isLoading() {
 			const ctx = getContext();
@@ -41,10 +36,7 @@ const { state } = store( 'programsFilter', {
 		},
 		get isEmpty() {
 			const ctx = getContext();
-			if ( ctx.isLoading ) {
-				return false;
-			}
-			if ( ! ctx.hasInteracted ) {
+			if ( ctx.isLoading || ! ctx.hasInteracted ) {
 				return false;
 			}
 			const sections = ctx.dynamicSections || [];
@@ -73,6 +65,7 @@ const { state } = store( 'programsFilter', {
 			const ctx = getContext();
 			const nextTerm = ctx.filterSlug || 'all';
 			const nextUrl = ctx.filterUrl || window.location.href;
+			const label = event.currentTarget ? event.currentTarget.textContent.trim() : nextTerm;
 
 			if ( ctx.activeTerm === nextTerm && ctx.hasInteracted ) {
 				return;
@@ -86,7 +79,7 @@ const { state } = store( 'programsFilter', {
 			if ( window.history && typeof window.history.pushState === 'function' ) {
 				window.history.pushState( { term: nextTerm }, '', nextUrl );
 			}
-			syncBannerHeading( nextTerm );
+			syncBannerHeading( nextTerm, label );
 
 			try {
 				const listBase = config.listUrl || '/wp-json/programs/v1/list';
@@ -109,18 +102,18 @@ const { state } = store( 'programsFilter', {
 		init() {
 			const ctx = getContext();
 			window.addEventListener( 'popstate', async () => {
-				const path = window.location.pathname.replace( /\/+$/, '' );
-				let slug = 'all';
-				if ( path.endsWith( '/undergraduate' ) ) {
-					slug = 'undergraduate';
-				} else if ( path.endsWith( '/postgraduate' ) ) {
-					slug = 'postgraduate';
-				}
+				const segments = window.location.pathname.replace( /\/+$/, '' ).split( '/' );
+				const last = segments[ segments.length - 1 ] || '';
+				const slug = last === 'programmes' || last === '' ? 'all' : last;
+				const activeLink = Array.from( document.querySelectorAll( '.up-filter-bar__btn' ) ).find(
+					( el ) => el.getAttribute( 'href' ) && el.getAttribute( 'href' ).replace( /\/+$/, '' ).endsWith( `/${ slug }` )
+				);
+				const label = activeLink ? activeLink.textContent.trim() : slug;
 
 				ctx.activeTerm = slug;
 				ctx.hasInteracted = true;
 				ctx.isLoading = true;
-				syncBannerHeading( slug );
+				syncBannerHeading( slug, label );
 
 				try {
 					const listBase = config.listUrl || '/wp-json/programs/v1/list';
